@@ -165,7 +165,7 @@ function renderCourse(course) {
       ? `<label class="grade-field" for="grade-${course.id}">Nota final
           <input class="grade-input" id="grade-${course.id}" data-grade="${course.id}" type="number" min="1" max="10" step="0.01" inputmode="decimal" value="${saved.grade}" aria-label="Nota final de ${escapeHtml(course.name)}" placeholder="—" />
         </label>`
-      : "";
+      : '<span class="grade-slot" aria-hidden="true">—</span>';
   const requirements =
     saved.status === "noCursada" ? renderRequirements(course.requirements) : "";
 
@@ -174,29 +174,40 @@ function renderCourse(course) {
       <span class="course-number">${course.id}</span>
       <span class="course-name">${escapeHtml(course.name)}</span>
     </div>
-    <div class="course-controls">
+    <div class="course-status">
       <label class="sr-only" for="status-${course.id}">Estado de ${escapeHtml(course.name)}</label>
       <select class="status-select" id="status-${course.id}" data-status-select="${course.id}">
         ${Object.entries(statusLabels)
           .map(([value, label]) => `<option value="${value}"${saved.status === value ? " selected" : ""}>${label}</option>`)
           .join("")}
       </select>
-      ${gradeControl}
-      ${requirements}
     </div>
+    ${gradeControl}
+    ${requirements || '<div class="requirements-placeholder" aria-hidden="true"></div>'}
   </article>`;
 }
 
 function renderCurriculum() {
+  const openYears = new Set(
+    [...curriculumElement.querySelectorAll(".year-column[open]")].map((year) => year.dataset.year),
+  );
+  const isInitialRender = curriculumElement.childElementCount === 0;
+
   curriculumElement.innerHTML = curriculum
     .map(
-      (year) => `<section class="year-column" aria-label="${year.year}">
-        <header class="year-heading">
+      (year, index) => `<details class="year-column" data-year="${year.year}"${openYears.has(year.year) || (isInitialRender && index === 0) ? " open" : ""}>
+        <summary class="year-heading">
           <span class="year-name">${year.year}</span>
           <span class="year-count">${year.courses.length}</span>
-        </header>
-        <div class="course-list">${year.courses.map(renderCourse).join("")}</div>
-      </section>`,
+          <span class="year-toggle-icon" aria-hidden="true"></span>
+        </summary>
+        <div class="course-list">
+          <div class="course-list-head" aria-hidden="true">
+            <span>Materia</span><span>Estado</span><span>Nota</span><span>Correlatividades para cursar</span>
+          </div>
+          ${year.courses.map(renderCourse).join("")}
+        </div>
+      </details>`,
     )
     .join("");
 }
