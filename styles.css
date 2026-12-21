@@ -367,12 +367,19 @@ h1 {
 }
 
 .in-progress-courses {
-  display: block;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
   overflow-wrap: anywhere;
   color: var(--green);
-  font-size: 12px;
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.in-progress-courses strong {
+  color: #b4dabb;
   font-weight: 700;
-  line-height: 1.5;
 }
 
 .curriculum-section {
@@ -461,7 +468,13 @@ h2 {
   align-items: center;
   gap: 12px;
   padding: 12px 17px;
-  background: #191c18;
+  background: linear-gradient(
+    90deg,
+    rgba(112, 172, 125, 0.34) 0 var(--promoted-progress),
+    rgba(229, 207, 67, 0.3) var(--promoted-progress)
+      calc(var(--promoted-progress) + var(--regular-progress)),
+    #191c18 calc(var(--promoted-progress) + var(--regular-progress)) 100%
+  );
   cursor: pointer;
   list-style: none;
   user-select: none;
@@ -494,31 +507,6 @@ h2 {
   color: var(--yellow);
   font-size: 10px;
   font-weight: 700;
-}
-
-.year-progress {
-  min-width: 0;
-  height: 7px;
-  display: flex;
-  gap: 3px;
-  overflow: hidden;
-  border-radius: 6px;
-  background: #292d27;
-}
-
-.year-progress-segment {
-  flex: 1;
-  min-width: 0;
-  border-radius: 5px;
-  background: transparent;
-}
-
-.year-progress-segment[data-status="promocionada"] {
-  background: var(--green);
-}
-
-.year-progress-segment[data-status="regular"] {
-  background: var(--yellow);
 }
 
 .year-toggle-icon {
@@ -625,6 +613,16 @@ h2 {
   color: var(--yellow);
 }
 
+.course-card[data-status="promocionada"] .grade-field {
+  color: var(--green);
+}
+
+.course-card[data-status="promocionada"] .grade-input {
+  border-color: #426d4d;
+  background: #1c2a20;
+  color: #a4d5a8;
+}
+
 .course-name {
   color: #e9ebe2;
   font-size: 12px;
@@ -653,6 +651,24 @@ h2 {
 .grade-input:focus {
   border-color: var(--yellow);
   box-shadow: 0 0 0 2px rgba(229, 207, 67, 0.16);
+}
+
+.course-card[data-status="promocionada"] .status-select {
+  border-color: #4b8a5c;
+  background-color: #23533a;
+  color: #eaffee;
+}
+
+.course-card[data-status="regular"] .status-select {
+  border-color: #a38e31;
+  background-color: #5a4d16;
+  color: #fff7c8;
+}
+
+.course-card[data-status="cursando"] .status-select {
+  border-color: #377d94;
+  background-color: #174452;
+  color: #e6f8ff;
 }
 
 .grade-field {

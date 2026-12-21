@@ -193,21 +193,20 @@ function renderCurriculum() {
 
   curriculumElement.innerHTML = curriculum
     .map((year, index) => {
-      const completedCount = year.courses.filter((course) => {
-        const status = getCourseProgress(course.id).status;
-        return status === "promocionada" || status === "regular";
-      }).length;
-      const progressSegments = year.courses
-        .map((course) => {
-          const status = getCourseProgress(course.id).status;
-          return `<span class="year-progress-segment" data-status="${status}" title="${course.id}. ${escapeHtml(course.name)}: ${statusLabels[status]}"></span>`;
-        })
-        .join("");
+      const promotedCount = year.courses.filter(
+        (course) => getCourseProgress(course.id).status === "promocionada",
+      ).length;
+      const regularCount = year.courses.filter(
+        (course) => getCourseProgress(course.id).status === "regular",
+      ).length;
+      const pendingCount = year.courses.length - promotedCount - regularCount;
+      const promotedProgress = (promotedCount / year.courses.length) * 100;
+      const regularProgress = (regularCount / year.courses.length) * 100;
+      const summaryLabel = `${year.year}: ${promotedCount} promocionadas, ${regularCount} regulares, ${pendingCount} pendientes`;
 
       return `<details class="year-column" data-year="${year.year}"${openYears.has(year.year) || (isInitialRender && index === 0) ? " open" : ""}>
-        <summary class="year-heading">
+        <summary class="year-heading" aria-label="${summaryLabel}" style="--promoted-progress:${promotedProgress}%;--regular-progress:${regularProgress}%">
           <span class="year-name">${year.year}</span>
-          <span class="year-progress" role="progressbar" aria-label="Progreso de ${year.year}" aria-valuemin="0" aria-valuemax="${year.courses.length}" aria-valuenow="${completedCount}">${progressSegments}</span>
           <span class="year-count">${year.courses.length}</span>
           <span class="year-toggle-icon" aria-hidden="true"></span>
         </summary>
@@ -242,8 +241,12 @@ function updateStats() {
   document.querySelector("#average-value").textContent = average;
   document.querySelector("#average-count").textContent = graded.length;
   document.querySelector("#in-progress-count").textContent = inProgressCourses.length;
-  document.querySelector("#in-progress-courses").textContent =
-    inProgressCourses.length > 0 ? inProgressCourses.map((course) => course.id).join(" · ") : "—";
+  document.querySelector("#in-progress-courses").innerHTML =
+    inProgressCourses.length > 0
+      ? inProgressCourses
+          .map((course) => `<span><strong>${course.id}</strong> - ${escapeHtml(course.name)}</span>`)
+          .join("")
+      : "—";
 }
 
 function escapeHtml(value) {
