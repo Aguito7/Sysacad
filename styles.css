@@ -464,7 +464,7 @@ h2 {
 .year-heading {
   min-height: 62px;
   display: grid;
-  grid-template-columns: max-content minmax(70px, 1fr) auto auto;
+  grid-template-columns: max-content minmax(70px, 1fr) auto;
   align-items: center;
   gap: 12px;
   padding: 12px 17px;
@@ -473,7 +473,10 @@ h2 {
     rgba(112, 172, 125, 0.34) 0 var(--promoted-progress),
     rgba(229, 207, 67, 0.3) var(--promoted-progress)
       calc(var(--promoted-progress) + var(--regular-progress)),
-    #191c18 calc(var(--promoted-progress) + var(--regular-progress)) 100%
+    rgba(86, 181, 216, 0.34) calc(var(--promoted-progress) + var(--regular-progress))
+      calc(var(--promoted-progress) + var(--regular-progress) + var(--coursing-progress)),
+    #191c18
+      calc(var(--promoted-progress) + var(--regular-progress) + var(--coursing-progress)) 100%
   );
   cursor: pointer;
   list-style: none;
@@ -493,19 +496,6 @@ h2 {
   color: #f0f1e8;
   font-family: Manrope, sans-serif;
   font-size: 14px;
-  font-weight: 700;
-}
-
-.year-count {
-  min-width: 28px;
-  height: 26px;
-  display: grid;
-  place-items: center;
-  border: 1px solid #45452b;
-  border-radius: 8px;
-  background: #292714;
-  color: var(--yellow);
-  font-size: 10px;
   font-weight: 700;
 }
 

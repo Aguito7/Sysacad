@@ -199,15 +199,18 @@ function renderCurriculum() {
       const regularCount = year.courses.filter(
         (course) => getCourseProgress(course.id).status === "regular",
       ).length;
-      const pendingCount = year.courses.length - promotedCount - regularCount;
+      const coursingCount = year.courses.filter(
+        (course) => getCourseProgress(course.id).status === "cursando",
+      ).length;
+      const pendingCount = year.courses.length - promotedCount - regularCount - coursingCount;
       const promotedProgress = (promotedCount / year.courses.length) * 100;
       const regularProgress = (regularCount / year.courses.length) * 100;
-      const summaryLabel = `${year.year}: ${promotedCount} promocionadas, ${regularCount} regulares, ${pendingCount} pendientes`;
+      const coursingProgress = (coursingCount / year.courses.length) * 100;
+      const summaryLabel = `${year.year}: ${promotedCount} promocionadas, ${regularCount} regulares, ${coursingCount} cursando, ${pendingCount} pendientes`;
 
       return `<details class="year-column" data-year="${year.year}"${openYears.has(year.year) || (isInitialRender && index === 0) ? " open" : ""}>
-        <summary class="year-heading" aria-label="${summaryLabel}" style="--promoted-progress:${promotedProgress}%;--regular-progress:${regularProgress}%">
+        <summary class="year-heading" aria-label="${summaryLabel}" style="--promoted-progress:${promotedProgress}%;--regular-progress:${regularProgress}%;--coursing-progress:${coursingProgress}%">
           <span class="year-name">${year.year}</span>
-          <span class="year-count">${year.courses.length}</span>
           <span class="year-toggle-icon" aria-hidden="true"></span>
         </summary>
         <div class="course-list">
