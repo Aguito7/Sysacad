@@ -160,7 +160,7 @@ function renderCourse(course) {
   const saved = getCourseProgress(course.id);
   const gradeControl =
     saved.status === "promocionada"
-      ? `<label class="grade-field" for="grade-${course.id}">Nota final
+      ? `<label class="grade-field" for="grade-${course.id}">
           <input class="grade-input" id="grade-${course.id}" data-grade="${course.id}" type="number" min="1" max="10" step="0.01" inputmode="decimal" value="${saved.grade}" aria-label="Nota final de ${escapeHtml(course.name)}" placeholder="—" />
         </label>`
       : '<span class="grade-slot" aria-hidden="true">—</span>';
