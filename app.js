@@ -136,9 +136,7 @@ function renderRequirements(requirements) {
     ["aprobada", "Aprobada"],
   ].filter(([key]) => requirements[key]?.length);
 
-  if (groups.length === 0) {
-    return '<div class="requirements"><span class="requirement-empty">No tiene correlatividades</span></div>';
-  }
+  if (groups.length === 0) return "";
 
   const renderedGroups = groups
     .map(([key, label]) => {
@@ -155,7 +153,7 @@ function renderRequirements(requirements) {
     })
     .join("");
 
-  return `<div class="requirements"><span class="requirements-title">Correlatividades para cursar</span>${renderedGroups}</div>`;
+  return `<div class="requirements">${renderedGroups}</div>`;
 }
 
 function renderCourse(course) {
@@ -194,21 +192,33 @@ function renderCurriculum() {
   const isInitialRender = curriculumElement.childElementCount === 0;
 
   curriculumElement.innerHTML = curriculum
-    .map(
-      (year, index) => `<details class="year-column" data-year="${year.year}"${openYears.has(year.year) || (isInitialRender && index === 0) ? " open" : ""}>
+    .map((year, index) => {
+      const completedCount = year.courses.filter((course) => {
+        const status = getCourseProgress(course.id).status;
+        return status === "promocionada" || status === "regular";
+      }).length;
+      const progressSegments = year.courses
+        .map((course) => {
+          const status = getCourseProgress(course.id).status;
+          return `<span class="year-progress-segment" data-status="${status}" title="${course.id}. ${escapeHtml(course.name)}: ${statusLabels[status]}"></span>`;
+        })
+        .join("");
+
+      return `<details class="year-column" data-year="${year.year}"${openYears.has(year.year) || (isInitialRender && index === 0) ? " open" : ""}>
         <summary class="year-heading">
           <span class="year-name">${year.year}</span>
+          <span class="year-progress" role="progressbar" aria-label="Progreso de ${year.year}" aria-valuemin="0" aria-valuemax="${year.courses.length}" aria-valuenow="${completedCount}">${progressSegments}</span>
           <span class="year-count">${year.courses.length}</span>
           <span class="year-toggle-icon" aria-hidden="true"></span>
         </summary>
         <div class="course-list">
           <div class="course-list-head" aria-hidden="true">
-            <span>Materia</span><span>Estado</span><span>Nota</span><span>Correlatividades para cursar</span>
+            <span>Materia</span><span>Estado</span><span>Nota</span><span>Correlativas</span>
           </div>
           ${year.courses.map(renderCourse).join("")}
         </div>
-      </details>`,
-    )
+      </details>`;
+    })
     .join("");
 }
 
@@ -221,9 +231,9 @@ function updateStats() {
     ? (graded.reduce((sum, grade) => sum + grade, 0) / graded.length).toFixed(2)
     : "—";
   const progressPercent = Math.round((promoted.length / allCourses.length) * 100);
-  const inProgress = allCourses.filter(
+  const inProgressCourses = allCourses.filter(
     (course) => getCourseProgress(course.id).status === "cursando",
-  ).length;
+  );
 
   document.querySelector("#progress-value").textContent = progressPercent;
   document.querySelector("#progress-bar").style.width = `${progressPercent}%`;
@@ -231,7 +241,9 @@ function updateStats() {
   document.querySelector("#approved-count").textContent = promoted.length;
   document.querySelector("#average-value").textContent = average;
   document.querySelector("#average-count").textContent = graded.length;
-  document.querySelector("#in-progress-count").textContent = inProgress;
+  document.querySelector("#in-progress-count").textContent = inProgressCourses.length;
+  document.querySelector("#in-progress-courses").textContent =
+    inProgressCourses.length > 0 ? inProgressCourses.map((course) => course.id).join(" · ") : "—";
 }
 
 function escapeHtml(value) {
