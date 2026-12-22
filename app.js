@@ -1,4 +1,31 @@
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
+import {
+  GoogleAuthProvider,
+  getAuth,
+  onAuthStateChanged,
+  signInWithPopup,
+  signOut,
+} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
+import {
+  doc,
+  getDoc,
+  getFirestore,
+  serverTimestamp,
+  setDoc,
+} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
+import { firebaseConfig } from "./firebase-config.js";
+
 const STORAGE_KEY = "micarrera-progress-v1";
+const USER_STORAGE_PREFIX = `${STORAGE_KEY}:`;
+const firebaseApp = initializeApp(firebaseConfig);
+const auth = getAuth(firebaseApp);
+const database = getFirestore(firebaseApp);
+const loginScreen = document.querySelector("#login-screen");
+const loginForm = document.querySelector("#login-form");
+const loginMessage = document.querySelector("#login-message");
+const loginButton = loginForm.querySelector("button[type='submit']");
+const appShell = document.querySelector("#app-shell");
+const logoutButton = document.querySelector("#logout-button");
 
 const curriculum = [
   {
@@ -78,38 +105,208 @@ const allCourses = curriculum.flatMap((year) => year.courses);
 const courseById = new Map(allCourses.map((course) => [course.id, course]));
 const curriculumElement = document.querySelector("#curriculum");
 const announcement = document.querySelector("#live-announcement");
-let progress = loadProgress();
+let progress = {};
+let activeUser = null;
+let authStateVersion = 0;
+let saveQueue = Promise.resolve();
+let gradeSaveTimer;
 
-function loadProgress() {
+loginForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  loginButton.disabled = true;
+  loginMessage.classList.remove("is-success");
+  loginMessage.textContent = "Conectando con Google...";
+
   try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
-    if (!saved || typeof saved !== "object" || Array.isArray(saved)) return {};
+    const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: "select_account" });
+    await signInWithPopup(auth, provider);
+  } catch (error) {
+    console.error("No se pudo iniciar sesión con Google.", error);
+    loginButton.disabled = false;
+    loginMessage.textContent = getSignInErrorMessage(error);
+  }
+});
 
-    return Object.fromEntries(
-      Object.entries(saved)
-        .filter(([id, value]) => courseById.has(Number(id)) && value && typeof value === "object")
-        .map(([id, value]) => [
+logoutButton.addEventListener("click", async () => {
+  try {
+    if (gradeSaveTimer) {
+      window.clearTimeout(gradeSaveTimer);
+      gradeSaveTimer = undefined;
+      saveProgress();
+      await saveQueue;
+    }
+    await signOut(auth);
+  } catch (error) {
+    console.error("No se pudo cerrar la sesión.", error);
+    announcement.textContent = "No se pudo cerrar la sesión. Intentá nuevamente.";
+  }
+});
+
+function normalizeProgress(saved) {
+  if (!saved || typeof saved !== "object" || Array.isArray(saved)) return {};
+
+  return Object.fromEntries(
+    Object.entries(saved)
+      .filter(([id, value]) => courseById.has(Number(id)) && value && typeof value === "object")
+      .map(([id, value]) => {
+        const status = Object.hasOwn(statusLabels, value.status) ? value.status : "noCursada";
+        return [
           id,
           {
-            status: Object.hasOwn(statusLabels, value.status) ? value.status : "noCursada",
-            grade: isValidGrade(value.grade) ? Number(value.grade) : "",
+            status,
+            grade: status === "promocionada" && isValidGrade(value.grade) ? Number(value.grade) : "",
           },
-        ]),
-    );
+        ];
+      }),
+  );
+}
+
+function readStoredProgress(key) {
+  try {
+    return normalizeProgress(JSON.parse(localStorage.getItem(key) || "{}"));
   } catch (error) {
-    console.error("No se pudo leer el progreso guardado.", error);
+    console.error("No se pudo leer el progreso guardado en este dispositivo.", error);
     return {};
   }
 }
 
-function saveProgress() {
+function getUserProgressReference(uid) {
+  return doc(database, "users", uid, "progress", "current");
+}
+
+function cacheUserProgress(uid, saved) {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
+    localStorage.setItem(`${USER_STORAGE_PREFIX}${uid}`, JSON.stringify(saved));
   } catch (error) {
-    console.error("No se pudo guardar el progreso.", error);
-    announcement.textContent = "No se pudo guardar el progreso en este dispositivo.";
+    console.error("No se pudo guardar una copia local del progreso.", error);
+    announcement.textContent = "No se pudo guardar una copia local del progreso.";
   }
 }
+
+async function loadUserProgress(user) {
+  const reference = getUserProgressReference(user.uid);
+  const snapshot = await getDoc(reference);
+
+  if (snapshot.exists()) {
+    const saved = normalizeProgress(snapshot.data().courses);
+    cacheUserProgress(user.uid, saved);
+    return saved;
+  }
+
+  const legacyProgress = readStoredProgress(STORAGE_KEY);
+  const userProgress = Object.keys(legacyProgress).length
+    ? legacyProgress
+    : readStoredProgress(`${USER_STORAGE_PREFIX}${user.uid}`);
+
+  if (Object.keys(userProgress).length > 0) {
+    await setDoc(reference, { courses: userProgress, updatedAt: serverTimestamp() });
+    cacheUserProgress(user.uid, userProgress);
+    if (Object.keys(legacyProgress).length > 0) {
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch (error) {
+        console.error("No se pudo limpiar la copia anterior del progreso.", error);
+      }
+    }
+  }
+
+  return userProgress;
+}
+
+function saveProgress() {
+  if (!activeUser) return;
+
+  const uid = activeUser.uid;
+  const snapshot = JSON.stringify(progress);
+  cacheUserProgress(uid, progress);
+  const courses = JSON.parse(snapshot);
+  saveQueue = saveQueue
+    .then(() =>
+      setDoc(getUserProgressReference(uid), {
+        courses,
+        updatedAt: serverTimestamp(),
+      }),
+    )
+    .catch((error) => {
+      console.error("No se pudo guardar el progreso en Firebase.", error);
+      announcement.textContent = "No se pudo sincronizar el progreso con Firebase. Revisá tu conexión.";
+    });
+}
+
+function getSignInErrorMessage(error) {
+  if (error.code === "auth/unauthorized-domain") {
+    return "Este dominio no está autorizado en la configuración de Firebase Authentication.";
+  }
+  if (error.code === "auth/popup-closed-by-user") {
+    return "Se cerró la ventana de Google antes de completar el ingreso.";
+  }
+  return "No se pudo iniciar sesión con Google. Intentá nuevamente.";
+}
+
+function getAccessErrorMessage(error) {
+  if (error.code === "access-denied" || error.code === "permission-denied") {
+    return "Este Gmail todavía no está habilitado.";
+  }
+  return "No se pudo verificar el acceso. Revisá la conexión y las reglas de Firestore.";
+}
+
+onAuthStateChanged(auth, async (user) => {
+  const version = ++authStateVersion;
+
+  if (!user) {
+    activeUser = null;
+    progress = {};
+    if (gradeSaveTimer) window.clearTimeout(gradeSaveTimer);
+    gradeSaveTimer = undefined;
+    appShell.hidden = true;
+    loginScreen.hidden = false;
+    loginButton.disabled = false;
+    renderCurriculum();
+    updateStats();
+    return;
+  }
+
+  activeUser = user;
+  loginButton.disabled = true;
+  loginMessage.classList.remove("is-success");
+  loginMessage.textContent = "Verificando el acceso...";
+
+  try {
+    if (!user.emailVerified || !user.email?.toLowerCase().endsWith("@gmail.com")) {
+      const error = new Error("Se requiere una cuenta Gmail verificada.");
+      error.code = "access-denied";
+      throw error;
+    }
+
+    const savedProgress = await loadUserProgress(user);
+    if (version !== authStateVersion || auth.currentUser?.uid !== user.uid) return;
+
+    progress = savedProgress;
+    renderCurriculum();
+    updateStats();
+    loginMessage.textContent = "";
+    loginScreen.hidden = true;
+    appShell.hidden = false;
+  } catch (error) {
+    if (version !== authStateVersion) return;
+    console.error("No se pudo autorizar o cargar el progreso del usuario.", error);
+    activeUser = null;
+    progress = {};
+    appShell.hidden = true;
+    loginScreen.hidden = false;
+    loginButton.disabled = false;
+    loginMessage.textContent = getAccessErrorMessage(error);
+    renderCurriculum();
+    updateStats();
+
+    try {
+      await signOut(auth);
+    } catch (signOutError) {
+      console.error("No se pudo cerrar la sesión después de rechazar el acceso.", signOutError);
+    }
+  }
+});
 
 function isValidGrade(value) {
   if (value === "" || value === null || value === undefined) return false;
@@ -269,7 +466,6 @@ function updateGrade(gradeInput) {
   const id = gradeInput.dataset.grade;
   const value = gradeInput.value;
   progress[id] = { ...getCourseProgress(id), grade: isValidGrade(value) ? Number(value) : "" };
-  saveProgress();
   updateStats();
 }
 
@@ -291,7 +487,9 @@ curriculumElement.addEventListener("change", (event) => {
 
   const gradeInput = event.target.closest("[data-grade]");
   if (gradeInput) {
+    if (gradeSaveTimer) window.clearTimeout(gradeSaveTimer);
     updateGrade(gradeInput);
+    saveProgress();
     const value = gradeInput.value;
     announcement.textContent = isValidGrade(value)
       ? `Promedio actualizado: ${document.querySelector("#average-value").textContent}.`
@@ -301,7 +499,14 @@ curriculumElement.addEventListener("change", (event) => {
 
 curriculumElement.addEventListener("input", (event) => {
   const gradeInput = event.target.closest("[data-grade]");
-  if (gradeInput) updateGrade(gradeInput);
+  if (gradeInput) {
+    updateGrade(gradeInput);
+    if (gradeSaveTimer) window.clearTimeout(gradeSaveTimer);
+    gradeSaveTimer = window.setTimeout(() => {
+      gradeSaveTimer = undefined;
+      saveProgress();
+    }, 500);
+  }
 });
 
 renderCurriculum();

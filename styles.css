@@ -33,6 +33,207 @@ select {
   font: inherit;
 }
 
+#app-shell[hidden] {
+  display: none;
+}
+
+#login-screen[hidden] {
+  display: none;
+}
+
+.login-screen {
+  position: relative;
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  padding: 32px 20px;
+  isolation: isolate;
+}
+
+.login-screen::before,
+.login-screen::after {
+  position: absolute;
+  z-index: -1;
+  width: 420px;
+  height: 420px;
+  border: 1px solid rgba(112, 172, 125, 0.1);
+  border-radius: 50%;
+  content: "";
+}
+
+.login-screen::before {
+  top: -245px;
+  left: -155px;
+}
+
+.login-screen::after {
+  right: -230px;
+  bottom: -240px;
+  width: 540px;
+  height: 540px;
+  border-color: rgba(229, 207, 67, 0.09);
+}
+
+.login-card {
+  width: min(100%, 440px);
+  padding: 38px 40px 30px;
+  border: 1px solid #343a31;
+  border-radius: 18px;
+  background: linear-gradient(145deg, rgba(27, 31, 26, 0.98), rgba(20, 23, 19, 0.98));
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.34);
+}
+
+.login-brand {
+  margin-bottom: 34px;
+}
+
+.login-eyebrow {
+  margin-bottom: 13px;
+  font-size: 9px;
+  letter-spacing: 1px;
+}
+
+.login-title {
+  margin-bottom: 12px;
+  font-size: clamp(38px, 8vw, 48px);
+}
+
+.login-description {
+  margin-bottom: 27px;
+  color: #aeb5a9;
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+.login-form {
+  display: flex;
+  flex-direction: column;
+}
+
+.login-message {
+  min-height: 18px;
+  margin: 7px 0 8px;
+  color: #edb16e;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.login-message.is-success {
+  color: #9bd2a4;
+}
+
+.login-button {
+  width: 100%;
+  min-height: 46px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, transform 140ms ease;
+}
+
+.login-button:hover {
+  transform: translateY(-1px);
+}
+
+.google-login-button {
+  background: var(--yellow);
+  color: #18190e;
+}
+
+.google-login-button:hover {
+  background: #f0dd60;
+}
+
+.login-button:disabled {
+  cursor: wait;
+  opacity: 0.7;
+  transform: none;
+}
+
+.prototype-note {
+  margin: 22px 0 0;
+  padding-top: 17px;
+  border-top: 1px solid #30362e;
+  color: #90978b;
+  font-size: 10px;
+  line-height: 1.65;
+  text-align: center;
+}
+
+.login-decoration {
+  position: absolute;
+  z-index: -1;
+  top: 50%;
+  right: max(4%, calc((100vw - 1200px) / 2));
+  width: 190px;
+  height: 190px;
+  display: grid;
+  place-items: center;
+  transform: translateY(-50%);
+  opacity: 0.55;
+}
+
+.login-decoration-orbit {
+  position: absolute;
+  inset: 5px;
+  border: 1px solid rgba(112, 172, 125, 0.28);
+  border-radius: 50%;
+  transform: scaleX(0.58) rotate(34deg);
+}
+
+.login-decoration-center {
+  width: 76px;
+  height: 76px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(229, 207, 67, 0.35);
+  border-radius: 50%;
+  background: #272615;
+  color: var(--yellow);
+  font-family: Manrope, sans-serif;
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.login-decoration-node {
+  position: absolute;
+  top: 8px;
+  right: 24px;
+  width: 29px;
+  height: 29px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #485d43;
+  border-radius: 50%;
+  background: #1b211a;
+  color: #c9d6c3;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.logout-button {
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid #41483d;
+  border-radius: 7px;
+  background: #1b1e19;
+  color: #cbd0c5;
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.logout-button:hover {
+  border-color: var(--yellow);
+  color: var(--yellow);
+}
+
 .app-shell {
   width: min(1120px, calc(100% - 64px));
   margin: 0 auto;
@@ -778,6 +979,21 @@ h2 {
 }
 
 @media (max-width: 700px) {
+  .login-card {
+    padding: 30px 24px 24px;
+  }
+
+  .login-brand {
+    margin-bottom: 29px;
+  }
+
+  .login-decoration {
+    top: 8%;
+    right: -54px;
+    transform: none;
+    opacity: 0.2;
+  }
+
   .app-shell {
     width: calc(100% - 30px);
   }
@@ -903,6 +1119,14 @@ h2 {
 }
 
 @media (max-width: 390px) {
+  .login-screen {
+    padding: 18px 12px;
+  }
+
+  .login-card {
+    padding: 26px 20px 21px;
+  }
+
   .app-shell {
     width: calc(100% - 22px);
   }

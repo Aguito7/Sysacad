@@ -16,10 +16,36 @@
       rel="stylesheet"
     />
     <link rel="stylesheet" href="styles.css" />
-    <script src="app.js" defer></script>
+    <script type="module" src="app.js"></script>
   </head>
   <body>
-    <div class="app-shell">
+    <main class="login-screen" id="login-screen">
+      <section class="login-card" aria-labelledby="login-title">
+        <a class="brand login-brand" href="#" aria-label="miProgreso, inicio">
+          <span class="brand-mark" aria-hidden="true"><span class="brand-initials">AC</span></span>
+          <span class="brand-name">mi<span>Progreso</span></span>
+        </a>
+        <p class="eyebrow login-eyebrow"><span class="eyebrow-dot"></span> UTN FRSF · INGENIERÍA EN SISTEMAS</p>
+        <h1 class="login-title" id="login-title">Tu recorrido<br />empieza acá.</h1>
+        <p class="login-description">Ingresá con tu cuenta de Google para ver y actualizar tu progreso en la carrera.</p>
+
+        <form id="login-form" class="login-form">
+          <p class="login-message" id="login-message" aria-live="polite"></p>
+          <button class="login-button google-login-button" type="submit" aria-label="Ingresar con Google">
+            Ingresar
+          </button>
+        </form>
+
+        <p class="prototype-note">created by Agustin Colautti 🤙</p>
+      </section>
+      <div class="login-decoration" aria-hidden="true">
+        <span class="login-decoration-orbit"></span>
+        <span class="login-decoration-center">ISI</span>
+        <span class="login-decoration-node">36</span>
+      </div>
+    </main>
+
+    <div class="app-shell" id="app-shell" hidden>
       <header class="topbar">
         <a class="brand" href="#" aria-label="miProgreso, inicio">
           <span class="brand-mark" aria-hidden="true">
@@ -30,6 +56,7 @@
         <div class="topbar-right">
           <span class="course-label">INGENIERÍA EN SISTEMAS DE INFORMACIÓN</span>
           <span class="avatar" aria-label="Ingeniería en Sistemas de Información">ISI</span>
+          <button class="logout-button" id="logout-button" type="button">Salir</button>
         </div>
       </header>
 
