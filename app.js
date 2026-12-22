@@ -114,7 +114,7 @@ function saveProgress() {
 function isValidGrade(value) {
   if (value === "" || value === null || value === undefined) return false;
   const grade = Number(value);
-  return Number.isFinite(grade) && grade >= 1 && grade <= 10;
+  return Number.isInteger(grade) && grade >= 6 && grade <= 10;
 }
 
 function getCourseProgress(id) {
@@ -161,7 +161,7 @@ function renderCourse(course) {
   const gradeControl =
     saved.status === "promocionada"
       ? `<label class="grade-field" for="grade-${course.id}">
-          <input class="grade-input" id="grade-${course.id}" data-grade="${course.id}" type="number" min="1" max="10" step="0.01" inputmode="decimal" value="${saved.grade}" aria-label="Nota final de ${escapeHtml(course.name)}" placeholder="—" />
+          <input class="grade-input" id="grade-${course.id}" data-grade="${course.id}" type="number" min="6" max="10" step="1" inputmode="numeric" value="${saved.grade}" aria-label="Nota final de ${escapeHtml(course.name)}" placeholder="—" />
         </label>`
       : '<span class="grade-slot" aria-hidden="true">—</span>';
   const requirements =
@@ -295,7 +295,7 @@ curriculumElement.addEventListener("change", (event) => {
     const value = gradeInput.value;
     announcement.textContent = isValidGrade(value)
       ? `Promedio actualizado: ${document.querySelector("#average-value").textContent}.`
-      : "Ingresá una nota entre 1 y 10 para incluirla en el promedio.";
+      : "Ingresá una nota entera entre 6 y 10 para incluirla en el promedio.";
   }
 });
 
