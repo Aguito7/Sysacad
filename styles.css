@@ -143,12 +143,22 @@ select {
 }
 
 .google-login-button {
-  background: var(--yellow);
-  color: #18190e;
+  border-color: #dadce0;
+  background: #fff;
+  color: #3c4043;
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .google-login-button:hover {
-  background: #f0dd60;
+  border-color: #c6c9ce;
+  background: #f8f9fa;
+}
+
+.google-mark {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
 }
 
 .login-button:disabled {

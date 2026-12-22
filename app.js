@@ -488,12 +488,16 @@ curriculumElement.addEventListener("change", (event) => {
   const gradeInput = event.target.closest("[data-grade]");
   if (gradeInput) {
     if (gradeSaveTimer) window.clearTimeout(gradeSaveTimer);
+    const enteredValue = gradeInput.value;
+    const invalidGrade = enteredValue !== "" && !isValidGrade(enteredValue);
+    if (invalidGrade) gradeInput.value = "";
     updateGrade(gradeInput);
     saveProgress();
-    const value = gradeInput.value;
-    announcement.textContent = isValidGrade(value)
-      ? `Promedio actualizado: ${document.querySelector("#average-value").textContent}.`
-      : "Ingresá una nota entera entre 6 y 10 para incluirla en el promedio.";
+    announcement.textContent = invalidGrade
+      ? "La nota no es válida y se eliminó. Volvé a ingresar un número entero entre 6 y 10."
+      : isValidGrade(gradeInput.value)
+        ? `Promedio actualizado: ${document.querySelector("#average-value").textContent}.`
+        : "Ingresá una nota entera entre 6 y 10 para incluirla en el promedio.";
   }
 });
 
